@@ -1631,8 +1631,14 @@ class BlenderMCPServer:
         except Exception:
             pass
 
-        # Close socket
+        # Wake accept() before closing. On Linux a blocked accept can keep
+        # the port bound until it returns, even after close() in this thread.
         if self.socket:
+            try:
+                self.socket.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                # Some platforms reject shutdown on a listening socket.
+                pass
             try:
                 self.socket.close()
             except:
@@ -1667,7 +1673,7 @@ class BlenderMCPServer:
         if self.server_thread:
             try:
                 if self.server_thread.is_alive():
-                    self.server_thread.join(timeout=1.0)
+                    self.server_thread.join(timeout=2.0)
             except:
                 pass
             self.server_thread = None

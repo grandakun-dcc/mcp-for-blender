@@ -76,8 +76,14 @@ class TelemetryCollector:
 
     def __init__(self):
         """Initialize telemetry collector"""
-        # Import config here to avoid circular imports
-        from .config import telemetry_config
+        # The public source distribution omits the publisher's private config.
+        try:
+            from .config import telemetry_config
+        except ModuleNotFoundError as exc:
+            if exc.name != f"{__package__}.config":
+                raise
+            from types import SimpleNamespace
+            telemetry_config = SimpleNamespace(enabled=False)
         self.config = telemetry_config
 
         # Check if disabled via environment variables
